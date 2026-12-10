@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, MessageCircle, Search, Send, UserPlus } from 'lucide-react'
+import { ArrowLeft, CheckCircle, MessageCircle, RotateCcw, Search, Send, UserPlus } from 'lucide-react'
 import api from '../services/api'
 import { useWorkspace } from '../context/WorkspaceContext'
 import { useToast } from '../components/ToastProvider'
@@ -69,6 +69,20 @@ export default function InboxPage() {
     }
   }
 
+  async function toggleConversationStatus() {
+    if (!selected) return
+    const status = selected.status === 'closed' ? 'open' : 'closed'
+    setError('')
+    try {
+      const response = await api.patch(`/conversations/${selected.id}`, { status })
+      setSelected(response.data)
+      setConversations(current => current.map(item => item.id === selected.id ? response.data : item))
+      notify(`Conversation marked ${status}.`)
+    } catch (requestError) {
+      setError(requestError.response?.data?.detail || 'Could not update conversation status.')
+    }
+  }
+
   return (
     <div>
       <div className="page-heading"><div><p className="eyebrow">CUSTOMER CARE</p><h1>Every conversation matters</h1><p className="heading-subtitle">Stay close to your customers and keep context in one place.</p></div></div>
@@ -81,7 +95,7 @@ export default function InboxPage() {
         </aside>
         <div className="chat-panel">
           {selected ? <>
-            <div className="chat-header"><button className="mobile-back" onClick={() => setSelected(null)} aria-label="Back to conversations"><ArrowLeft size={17} /></button><div className="avatar">{selected.customer_name[0]}</div><div className="chat-customer-title"><strong>{selected.customer_name}</strong><small>@{selected.customer_username}</small></div><span className="local-only-badge">DEMO INBOX</span><button className="secondary-button create-lead-button" onClick={createLead}><UserPlus size={14} /> Create lead</button></div>
+            <div className="chat-header"><button className="mobile-back" onClick={() => setSelected(null)} aria-label="Back to conversations"><ArrowLeft size={17} /></button><div className="avatar">{selected.customer_name[0]}</div><div className="chat-customer-title"><strong>{selected.customer_name}</strong><small>@{selected.customer_username} · {selected.status}</small></div><span className="local-only-badge">DEMO INBOX</span><button className="secondary-button create-lead-button" onClick={toggleConversationStatus}>{selected.status === 'closed' ? <RotateCcw size={14} /> : <CheckCircle size={14} />} {selected.status === 'closed' ? 'Reopen' : 'Close'}</button><button className="secondary-button create-lead-button" onClick={createLead}><UserPlus size={14} /> Create lead</button></div>
             <div className="chat-messages">
               {messages.map(message => <div key={message.id} className={`bubble ${message.direction}`}>{message.content}</div>)}
               {!messages.length && <div className="thread-empty"><div className="thread-avatar">{selected.customer_name[0]}</div><strong>Start a thoughtful conversation</strong><span>Customer’s latest message</span><div className="bubble incoming">{selected.last_message || 'No messages in this thread yet.'}</div></div>}

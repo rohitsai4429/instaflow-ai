@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_serializer
+from pydantic import AnyHttpUrl, BaseModel, ConfigDict, EmailStr, Field, field_serializer
 
 
 class RegisterRequest(BaseModel):
@@ -19,6 +19,14 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: dict
+
+
+class BufferScheduleRequest(BaseModel):
+    channel_id: str = Field(min_length=1, max_length=255)
+    text: str = Field(min_length=1, max_length=5000)
+    due_at: datetime
+    media_url: AnyHttpUrl
+    media_type: str = Field(default="image", pattern="^(image|video)$")
 
 
 class AccountCreate(BaseModel):
@@ -79,6 +87,10 @@ class LeadUpdate(BaseModel):
     assigned_team_member: Optional[str] = None
 
 
+class ConversationUpdate(BaseModel):
+    status: str = Field(pattern="^(open|closed)$")
+
+
 class RuleCreate(BaseModel):
     account_id: int
     name: str
@@ -128,5 +140,6 @@ class QualityAnalysisResult(BaseModel):
 
 
 class QualityAnalysisRequest(BaseModel):
+    caption: str = Field(default="", max_length=5000)
     post_context: str = Field(default="", max_length=2000)
 

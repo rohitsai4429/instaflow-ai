@@ -69,5 +69,63 @@ class DemoAccessTests(unittest.TestCase):
         self.assertTrue(response.json()["demo"])
 
 
+class OwnerLoginTests(unittest.TestCase):
+    def setUp(self):
+        self.engine = create_engine(
+            "sqlite://",
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
+        Base.metadata.create_all(bind=self.engine)
+        test_session = sessionmaker(bind=self.engine)
+
+        def override_get_db():
+            db = test_session()
+            try:
+                yield db
+            finally:
+                db.close()
+
+        app.dependency_overrides[get_db] = override_get_db
+        self.settings_patch = patch.multiple(
+            auth.settings,
+            owner_email="owner@example.com",
+            owner_password="a-strong-owner-password",
+            jwt_secret="test-owner-jwt-secret-32-bytes-minimum",
+            demo_access_enabled=True,
+        )
+        self.settings_patch.start()
+        self.client = TestClient(app)
+
+    def tearDown(self):
+        self.client.close()
+        app.dependency_overrides.clear()
+        self.settings_patch.stop()
+        self.engine.dispose()
+
+    def test_owner_login_bootstraps_owner_and_disables_public_registration(self):
+        registration = self.client.post(
+            "/api/auth/register",
+            json={"name": "Other", "email": "other@example.com", "password": "password123"},
+        )
+        login = self.client.post(
+            "/api/auth/login",
+            json={"email": "owner@example.com", "password": "a-strong-owner-password"},
+        )
+
+        self.assertEqual(registration.status_code, 403)
+        self.assertEqual(login.status_code, 200)
+        self.assertEqual(login.json()["user"]["email"], "owner@example.com")
+        self.assertTrue(login.json()["access_token"])
+
+    def test_non_owner_cannot_sign_in_even_if_registered(self):
+        response = self.client.post(
+            "/api/auth/login",
+            json={"email": "someone@example.com", "password": "password123"},
+        )
+
+        self.assertEqual(response.status_code, 401)
+
+
 if __name__ == "__main__":
     unittest.main()

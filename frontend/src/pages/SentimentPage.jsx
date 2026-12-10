@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { MessageCircle, Sparkles } from 'lucide-react'
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import api from '../services/api'
 
 const sentiments = ['positive', 'neutral', 'negative']
+const sentimentColors = { positive: '#42a581', neutral: '#d3a34d', negative: '#d86f78' }
 
 export default function SentimentPage() {
   const [posts, setPosts] = useState([])
@@ -63,6 +65,7 @@ export default function SentimentPage() {
               aria-pressed={String(post.id) === String(selectedPost?.id)}
             >
               <span>{post.status} post · {post.sampleComments.length} comments</span>
+              {post.media_url && <img src={post.media_url} alt="" />}
               <strong>{post.caption || 'Untitled post'}</strong>
               <small>View comments and sentiment →</small>
             </button>
@@ -81,6 +84,17 @@ export default function SentimentPage() {
                   <span>{sentiment[0].toUpperCase() + sentiment.slice(1)} · {selectedComments.length ? Math.round(counts[sentiment] / selectedComments.length * 100) : 0}%</span>
                 </article>
               ))}
+            </div>
+            <div className="sentiment-chart-wrap">
+              <div><strong>Comment sentiment</strong><span>Distribution for this post</span></div>
+              {selectedComments.length ? <ResponsiveContainer width="100%" height={170}>
+                <PieChart>
+                  <Pie data={sentiments.map(sentiment => ({ name: sentiment, value: counts[sentiment] }))} dataKey="value" nameKey="name" innerRadius={45} outerRadius={67} paddingAngle={4}>
+                    {sentiments.map(sentiment => <Cell key={sentiment} fill={sentimentColors[sentiment]} />)}
+                  </Pie>
+                  <Tooltip formatter={(value, name) => [value, `${name[0].toUpperCase()}${name.slice(1)}`]} />
+                </PieChart>
+              </ResponsiveContainer> : <div className="compact-empty">No comments for this post.</div>}
             </div>
             <div className="sentiment-comment-list">
               {selectedComments.map(comment => (

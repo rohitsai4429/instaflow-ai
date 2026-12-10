@@ -12,11 +12,10 @@ import './LandingPage.css'
 const MotionLink = motion.create(Link)
 const springConfig = { stiffness: 140, damping: 22, mass: 0.5 }
 const workspaceEntry = '/connect?next=%2Fworkspace'
-const automationEntry = '/connect?next=%2Fworkspace%2Fautomation'
 
 function readLandingTheme() {
   try {
-    return window.localStorage.getItem('instaflow-landing-theme') || 'dark'
+    return window.localStorage.getItem('instaflow-theme') || 'dark'
   } catch {
     return 'dark'
   }
@@ -258,10 +257,11 @@ function LandingPage() {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem('instaflow-landing-theme', theme)
+      window.localStorage.setItem('instaflow-theme', theme)
     } catch {
       // Theme still works for the current page if storage is unavailable.
     }
+    document.documentElement.dataset.theme = theme
     document.documentElement.style.colorScheme = theme
   }, [theme])
 
@@ -320,7 +320,7 @@ function LandingPage() {
               <h1>Turn comments into <span className="gradient-ink">conversations</span> that convert.</h1>
               <p className="hero-description">Make every comment the start of something. Design a flow that recognizes buying intent, prepares a timely DM, and helps your team follow up with care.</p>
               <div className="hero-actions">
-                <MagneticLink to={automationEntry} className="button-primary">
+                <MagneticLink to={workspaceEntry} className="button-primary">
                   Build your first flow <ArrowRight size={17} />
                 </MagneticLink>
                 <a className="button-secondary" href="#flow"><span className="play-icon"><ArrowDownRight size={15} /></span> See how it works</a>
@@ -484,10 +484,11 @@ export function ConnectPage() {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem('instaflow-landing-theme', theme)
+      window.localStorage.setItem('instaflow-theme', theme)
     } catch {
       // Theme still works for the current page if storage is unavailable.
     }
+    document.documentElement.dataset.theme = theme
     document.documentElement.style.colorScheme = theme
   }, [theme])
 

@@ -4,12 +4,32 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 from app.ai import gemini
-from app.main import ai_generate, quality_check
+from app.main import ai_generate, health, quality_check
 from app.models import Post
 from app.schemas import AIGenerateRequest, QualityAnalysisRequest
 
 
 class GenerateContentTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.mistral_key_patch = patch.object(gemini.settings, "mistral_api_key", None)
+        self.mistral_key_patch.start()
+
+    def tearDown(self):
+        self.mistral_key_patch.stop()
+
+    def test_health_reports_all_configured_ai_providers(self):
+        with (
+            patch.object(gemini.settings, "gemini_api_key", "gemini-test"),
+            patch.object(gemini.settings, "groq_api_key", None),
+            patch.object(gemini.settings, "openrouter_api_key", "openrouter-test"),
+            patch.object(gemini.settings, "mistral_api_key", "mistral-test"),
+            patch.object(gemini.settings, "together_api_key", None),
+        ):
+            result = health()
+
+        self.assertEqual(result["ai_providers"], ["gemini", "openrouter", "mistral"])
+        self.assertFalse(result["demo_mode"])
+
     async def test_no_configured_provider_returns_labeled_demo(self):
         with (
             patch.object(gemini.settings, "gemini_api_key", None),
@@ -75,6 +95,30 @@ class GenerateContentTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(result.text, "OpenRouter result")
         self.assertEqual(result.provider, "openrouter")
+        self.assertTrue(result.fallback)
+        generate_together.assert_not_awaited()
+
+    async def test_mistral_is_used_after_openrouter_fails(self):
+        with (
+            patch.object(gemini.settings, "gemini_api_key", "gemini-test"),
+            patch.object(gemini.settings, "groq_api_key", "groq-test"),
+            patch.object(gemini.settings, "openrouter_api_key", "openrouter-test"),
+            patch.object(gemini.settings, "mistral_api_key", "mistral-test"),
+            patch.object(gemini.settings, "together_api_key", "together-test"),
+            patch("app.ai.gemini._generate_gemini", new_callable=AsyncMock) as generate_gemini,
+            patch("app.ai.gemini._generate_groq", new_callable=AsyncMock) as generate_groq,
+            patch("app.ai.gemini._generate_openrouter", new_callable=AsyncMock) as generate_openrouter,
+            patch("app.ai.gemini._generate_mistral", new_callable=AsyncMock) as generate_mistral,
+            patch("app.ai.gemini._generate_together", new_callable=AsyncMock) as generate_together,
+        ):
+            generate_gemini.side_effect = gemini.ProviderResponseError("Gemini failed")
+            generate_groq.side_effect = gemini.ProviderResponseError("Groq failed")
+            generate_openrouter.side_effect = gemini.ProviderResponseError("OpenRouter failed")
+            generate_mistral.return_value = "Mistral fallback"
+            result = await gemini.generate_content("Write a caption")
+
+        self.assertEqual(result.text, "Mistral fallback")
+        self.assertEqual(result.provider, "mistral")
         self.assertTrue(result.fallback)
         generate_together.assert_not_awaited()
 
@@ -161,25 +205,47 @@ class GenerateContentTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(json.loads(requests[0].content)["model"], "test-openrouter-model")
         self.assertEqual(json.loads(requests[1].content)["model"], "test-together-model")
 
+    async def test_mistral_adapter_uses_server_side_key_and_configured_model(self):
+        requests = []
+
+        async def handler(request):
+            requests.append(request)
+            return httpx.Response(200, json={"choices": [{"message": {"content": "Mistral text"}}]})
+
+        with (
+            patch.object(gemini.settings, "mistral_api_key", "mistral-test-key"),
+            patch.object(gemini.settings, "mistral_model", "test-mistral-model"),
+        ):
+            async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+                result = await gemini._generate_mistral(client, "Write a caption")
+
+        self.assertEqual(result, "Mistral text")
+        self.assertEqual(str(requests[0].url), "https://api.mistral.ai/v1/chat/completions")
+        self.assertEqual(requests[0].headers["authorization"], "Bearer mistral-test-key")
+        self.assertEqual(json.loads(requests[0].content)["model"], "test-mistral-model")
+
     async def test_all_provider_failures_are_reported_without_credentials(self):
         with (
             patch.object(gemini.settings, "gemini_api_key", "secret-gemini"),
             patch.object(gemini.settings, "groq_api_key", "secret-groq"),
             patch.object(gemini.settings, "openrouter_api_key", "secret-openrouter"),
+            patch.object(gemini.settings, "mistral_api_key", "secret-mistral"),
             patch.object(gemini.settings, "together_api_key", "secret-together"),
             patch("app.ai.gemini._generate_gemini", new_callable=AsyncMock) as generate_gemini,
             patch("app.ai.gemini._generate_groq", new_callable=AsyncMock) as generate_groq,
             patch("app.ai.gemini._generate_openrouter", new_callable=AsyncMock) as generate_openrouter,
+            patch("app.ai.gemini._generate_mistral", new_callable=AsyncMock) as generate_mistral,
             patch("app.ai.gemini._generate_together", new_callable=AsyncMock) as generate_together,
         ):
             generate_gemini.side_effect = gemini.ProviderResponseError("Gemini failed")
             generate_groq.side_effect = gemini.ProviderResponseError("Groq failed")
             generate_openrouter.side_effect = gemini.ProviderResponseError("OpenRouter failed")
+            generate_mistral.side_effect = gemini.ProviderResponseError("Mistral failed")
             generate_together.side_effect = gemini.ProviderResponseError("Together failed")
             with self.assertRaises(gemini.ProviderUnavailable) as raised:
                 await gemini.generate_content("Write a caption")
 
-        self.assertIn("Gemini, Groq, OpenRouter, Together AI", str(raised.exception))
+        self.assertIn("Gemini, Groq, OpenRouter, Mistral, Together AI", str(raised.exception))
         self.assertNotIn("secret", str(raised.exception))
 
     async def test_ai_endpoint_returns_local_fallback_for_provider_failures(self):

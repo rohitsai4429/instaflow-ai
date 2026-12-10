@@ -16,6 +16,30 @@ class User(Base):
     instagram_accounts = relationship("InstagramAccount", back_populates="owner")
 
 
+class BufferConnection(Base):
+    __tablename__ = "buffer_connections"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, unique=True, index=True)
+    buffer_account_id = Column(String(255), nullable=False)
+    account_email = Column(String(255))
+    access_token_encrypted = Column(Text, nullable=False)
+    refresh_token_encrypted = Column(Text)
+    token_expires_at = Column(DateTime)
+    scopes = Column(Text, default="")
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class BufferOAuthState(Base):
+    __tablename__ = "buffer_oauth_states"
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    state_hash = Column(String(64), nullable=False, unique=True, index=True)
+    code_verifier_encrypted = Column(Text, nullable=False)
+    expires_at = Column(DateTime, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
 class InstagramAccount(Base):
     __tablename__ = "instagram_accounts"
     id = Column(Integer, primary_key=True)

@@ -108,6 +108,20 @@ async def _generate_openrouter(client: httpx.AsyncClient, prompt: str) -> str:
     )
 
 
+async def _generate_mistral(client: httpx.AsyncClient, prompt: str) -> str:
+    api_key = settings.mistral_api_key
+    if not api_key:
+        raise ProviderResponseError("Mistral API key is not configured")
+    return await _generate_openai_compatible(
+        client,
+        prompt,
+        provider="Mistral",
+        url="https://api.mistral.ai/v1/chat/completions",
+        api_key=api_key,
+        model=settings.mistral_model,
+    )
+
+
 async def _generate_together(client: httpx.AsyncClient, prompt: str) -> str:
     api_key = settings.together_api_key
     if not api_key:
@@ -130,6 +144,8 @@ async def generate_content(prompt: str) -> GeneratedContent:
         providers.append(("groq", _generate_groq))
     if settings.openrouter_api_key:
         providers.append(("openrouter", _generate_openrouter))
+    if settings.mistral_api_key:
+        providers.append(("mistral", _generate_mistral))
     if settings.together_api_key:
         providers.append(("together", _generate_together))
     if not providers:
@@ -168,6 +184,7 @@ async def generate_content(prompt: str) -> GeneratedContent:
         "gemini": "Gemini",
         "groq": "Groq",
         "openrouter": "OpenRouter",
+        "mistral": "Mistral",
         "together": "Together AI",
     }
     names = ", ".join(display_names[provider] for provider in failed_providers)

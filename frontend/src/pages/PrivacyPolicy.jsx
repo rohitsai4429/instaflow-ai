@@ -5,7 +5,7 @@ import './PrivacyPolicy.css'
 
 function readLandingTheme() {
   try {
-    return window.localStorage.getItem('instaflow-landing-theme') || 'dark'
+    return window.localStorage.getItem('instaflow-theme') || 'dark'
   } catch {
     return 'dark'
   }
@@ -16,10 +16,11 @@ export default function PrivacyPolicy() {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem('instaflow-landing-theme', theme)
+      window.localStorage.setItem('instaflow-theme', theme)
     } catch {
       // Theme still works for the current page if storage is unavailable.
     }
+    document.documentElement.dataset.theme = theme
     document.documentElement.style.colorScheme = theme
   }, [theme])
 
@@ -107,7 +108,7 @@ export default function PrivacyPolicy() {
           <h2>When information is shared</h2>
           <p>
             We do not sell personal information. If the operator configures an AI provider, the prompt and
-            context needed for a generation request may be sent to Gemini, Groq, OpenRouter, or Together AI.
+            context needed for a generation request may be sent to Gemini, Groq, OpenRouter, Mistral, or Together AI.
             When a provider fails, the application may try another configured provider, so the same request may
             be sent to more than one provider. Review the selected provider's privacy terms before submitting
             personal or confidential information. The application operator does not control providers' handling

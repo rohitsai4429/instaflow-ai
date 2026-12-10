@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import {
   BarChart3, CalendarDays, ChevronLeft, Inbox, Camera, LayoutDashboard,
-  Lightbulb, Menu, MessageCircleHeart, Settings, Sparkles, Users, WandSparkles, X
+  Lightbulb, Menu, MessageCircleHeart, Moon, Settings, Sparkles, Sun, Users, WandSparkles, X
 } from 'lucide-react'
 import api from './services/api'
 import { WorkspaceContext } from './context/WorkspaceContext'
@@ -26,6 +26,7 @@ function Layout() {
   const mainRef = useRef(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(localStorage.getItem('instaflow_sidebar_collapsed') === 'true')
+  const [theme, setTheme] = useState(() => localStorage.getItem('instaflow-theme') || 'dark')
   const [accounts, setAccounts] = useState([])
   const [accountId, setAccountId] = useState(localStorage.getItem('instaflow_account_id') || '')
   const navigate = useNavigate()
@@ -51,6 +52,12 @@ function Layout() {
       ['/workspace/reports', 'Reports', BarChart3],
     ]]
   ]
+
+  useEffect(() => {
+    localStorage.setItem('instaflow-theme', theme)
+    document.documentElement.dataset.theme = theme
+    document.documentElement.style.colorScheme = theme
+  }, [theme])
 
   useEffect(() => {
     const main = mainRef.current
@@ -128,6 +135,9 @@ function Layout() {
         <header className="topbar">
           <button className="icon-button menu-button" onClick={() => setSidebarOpen(true)}><Menu size={20} /></button>
           <label className="account-switcher"><Camera size={16} /><select aria-label="Choose Instagram account" value={accountId} onChange={event => chooseAccount(event.target.value)}><option value="">No account connected</option>{accounts.map(account => <option value={account.id} key={account.id}>@{account.username} · {account.status === 'demo' ? 'Demo' : 'Connected'}</option>)}</select></label>
+          <button className="icon-button workspace-theme-toggle" type="button" onClick={() => setTheme(current => current === 'dark' ? 'light' : 'dark')} aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>
+            {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
           <button className="primary-button compact" onClick={() => navigate('/workspace/studio')}>Create post</button>
         </header>
         <div className="page-content">
@@ -172,8 +182,6 @@ export default function App() {
           <Route path="/" element={<LandingPage />} />
           <Route path="/connect" element={<ConnectPage />} />
           <Route path="/privacy" element={<PrivacyPolicy />} />
-          <Route path="/login" element={<Navigate to="/" replace />} />
-          <Route path="/signup" element={<Navigate to="/" replace />} />
           <Route path="/*" element={<Layout />} />
         </Routes>
       </Suspense>
