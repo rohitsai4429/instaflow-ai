@@ -463,7 +463,10 @@ function LandingPage() {
           <span>InstaFlow<span className="brand-ai">AI</span></span>
         </Link>
         <span>Make every conversation count.</span>
-        <Link to={workspaceEntry} className="footer-workspace">Open workspace <ArrowUpRight size={14} /></Link>
+        <div className="landing-footer-links">
+          <Link to="/privacy" className="footer-workspace">Privacy policy</Link>
+          <Link to={workspaceEntry} className="footer-workspace">Open workspace <ArrowUpRight size={14} /></Link>
+        </div>
       </footer>
     </div>
   )
@@ -549,6 +552,7 @@ export function ConnectPage() {
           <span>InstaFlow<span className="brand-ai">AI</span></span>
         </Link>
         <span>Explore the demo without connecting an account.</span>
+        <Link to="/privacy" className="footer-workspace">Privacy policy</Link>
       </footer>
     </div>
   )

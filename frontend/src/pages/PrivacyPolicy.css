@@ -1,0 +1,131 @@
+.privacy-content {
+  width: min(840px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 72px 0 96px;
+}
+
+.privacy-eyebrow {
+  margin: 0 0 14px;
+  color: var(--landing-purple);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+
+.privacy-content h1 {
+  margin: 0;
+  color: var(--landing-text);
+  font-size: clamp(40px, 7vw, 64px);
+  letter-spacing: -0.07em;
+  line-height: 1.05;
+}
+
+.privacy-updated {
+  margin: 16px 0 28px;
+  color: var(--landing-subtle);
+  font-size: 13px;
+}
+
+.privacy-intro {
+  max-width: 720px;
+  margin: 0 0 44px;
+  color: var(--landing-muted);
+  font-size: 17px;
+  line-height: 1.75;
+}
+
+.privacy-content section {
+  padding: 26px 0;
+  border-top: 1px solid var(--landing-border);
+}
+
+.privacy-content h2 {
+  margin: 0 0 12px;
+  color: var(--landing-text);
+  font-size: 20px;
+  letter-spacing: -0.035em;
+}
+
+.privacy-content p,
+.privacy-content li {
+  color: var(--landing-muted);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.privacy-content p {
+  margin: 0 0 12px;
+}
+
+.privacy-content ul {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding-left: 22px;
+}
+
+.privacy-content a {
+  color: var(--landing-purple);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.privacy-content a:hover {
+  color: var(--landing-text);
+}
+
+.privacy-footer {
+  margin-top: 0;
+}
+
+.landing-footer-links {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.privacy-page .theme-toggle {
+  font-size: 20px;
+}
+
+@media (max-width: 760px) {
+  .privacy-content {
+    padding: 52px 0 72px;
+  }
+
+  .privacy-intro {
+    font-size: 15px;
+  }
+
+  .privacy-footer {
+    width: calc(100% - 40px);
+  }
+}
+
+@media (max-width: 520px) {
+  .privacy-content {
+    width: calc(100% - 32px);
+    padding-top: 40px;
+  }
+
+  .privacy-content h2 {
+    font-size: 18px;
+  }
+
+  .privacy-content p,
+  .privacy-content li {
+    font-size: 13px;
+  }
+
+  .privacy-footer {
+    width: calc(100% - 32px);
+  }
+
+  .privacy-footer > span {
+    display: none;
+  }
+
+  .landing-footer-links {
+    gap: 12px;
+  }
+}

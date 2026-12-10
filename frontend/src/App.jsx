@@ -10,6 +10,7 @@ import { ToastProvider } from './components/ToastProvider'
 
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const ConnectPage = lazy(() => import('./pages/LandingPage').then(module => ({ default: module.ConnectPage })))
+const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const ContentStudio = lazy(() => import('./pages/ContentStudio'))
 const CalendarPage = lazy(() => import('./pages/CalendarPage'))
@@ -170,6 +171,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<LandingPage />} />
           <Route path="/connect" element={<ConnectPage />} />
+          <Route path="/privacy" element={<PrivacyPolicy />} />
           <Route path="/login" element={<Navigate to="/" replace />} />
           <Route path="/signup" element={<Navigate to="/" replace />} />
           <Route path="/*" element={<Layout />} />
